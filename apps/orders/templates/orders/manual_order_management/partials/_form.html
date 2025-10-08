@@ -1,0 +1,377 @@
+<!-- templates/orders/manual_order_management/partials/_form.html -->
+
+<div id="createOrderModal" class="modal hidden">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Create Manual Order</h2>
+            <button type="button" class="close-btn" onclick="closeCreateModal()">&times;</button>
+        </div>
+        
+        <form id="manualOrderForm" method="POST" action="{% url 'orders:create_manual_order' %}">
+            {% csrf_token %}
+            
+            <div class="modal-body">
+                <!-- Customer Information -->
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="id_customer">Linked Customer Account (Optional)</label>
+                        <select name="customer" id="id_customer" class="form-control">
+                            <option value="">No linked account (B2B/Guest)</option>
+                            {% for customer in customers %}
+                                <option value="{{ customer.id }}">{{ customer.username }} - {{ customer.email }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="id_customer_name">Customer Name *</label>
+                        <input type="text" name="customer_name" id="id_customer_name" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="id_customer_email">Email</label>
+                        <input type="email" name="customer_email" id="id_customer_email">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="id_customer_phone">Phone</label>
+                        <input type="text" name="customer_phone" id="id_customer_phone">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="id_order_source">Order Source *</label>
+                        <select name="order_source" id="id_order_source" required>
+                            <option value="b2b">B2B Client</option>
+                            <option value="phone">Phone Order</option>
+                            <option value="email">Email Order</option>
+                            <option value="walk_in" selected>Walk-in</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="id_payment_method">Payment Method *</label>
+                        <select name="payment_method" id="id_payment_method" required>
+                            <option value="COD" selected>Cash on Delivery</option>
+                            <option value="BANK_TRANSFER">Bank Transfer</option>
+                            <option value="CHECK">Check</option>
+                            <option value="CREDIT_TERMS">Credit Terms (NET 30)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="id_shipping_address">Shipping Address *</label>
+                        <textarea name="shipping_address" id="id_shipping_address" rows="3" required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="id_billing_address">Billing Address (Optional)</label>
+                        <textarea name="billing_address" id="id_billing_address" rows="3"></textarea>
+                    </div>
+                </div>
+                
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="id_status">Status *</label>
+                        <select name="status" id="id_status" required>
+                            <option value="Pending" selected>Pending</option>
+                            <option value="Processing">Processing</option>
+                            <option value="Shipped">Shipped</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Canceled">Canceled</option>
+                            <option value="Returned">Returned</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="id_expected_delivery_date">Expected Delivery Date</label>
+                        <input type="date" name="expected_delivery_date" id="id_expected_delivery_date">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_notes">Internal Notes</label>
+                    <textarea name="notes" id="id_notes" rows="2"></textarea>
+                </div>
+                
+                <!-- Order Items Section -->
+                <div class="order-items-section">
+                    <h3>Order Items</h3>
+                    
+                    <div id="orderItemsContainer">
+                        <div class="order-item-row" data-item-index="0">
+                            <div class="form-group">
+                                <label>Product</label>
+                                <select name="item_variant_0" class="item-variant" data-index="0" required autocomplete="off">
+                                    <option value="">Select Product</option>
+                                    {% for variant in product_variants %}
+                                        <option value="{{ variant.id }}" 
+                                                data-price="{{ variant.price|default:variant.product.price }}"
+                                                data-stock="{{ variant.product.stock_quantity }}">
+                                            {{ variant.product.name }} 
+                                            {% if variant.sku %}({{ variant.sku }}){% endif %}
+                                            - ₱{{ variant.price|default:variant.product.price }} 
+                                            (Stock: {{ variant.product.stock_quantity }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Quantity</label>
+                                <input type="number" name="item_quantity_0" class="item-quantity" 
+                                       data-index="0" min="1" value="1" required autocomplete="off">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Price</label>
+                                <input type="number" name="item_price_0" class="item-price" 
+                                       data-index="0" step="0.01" min="0" required autocomplete="off" readonly>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>&nbsp;</label>
+                                <button type="button" class="btn-remove-item" onclick="removeItem(0)" style="display: none;">
+                                    Remove
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="button" class="btn-add-item" onclick="addItem()">
+                        ➕ Add Another Item
+                    </button>
+                    
+                    <div class="total-section">
+                        <span class="total-label">Total:</span>
+                        <span class="total-value" id="orderTotal">₱0.00</span>
+                    </div>
+                </div>
+                
+                <!-- Hidden field for items JSON -->
+                <input type="hidden" name="items_json" id="items_json">
+            </div>
+            
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeCreateModal()">Cancel</button>
+                <button type="submit" class="btn-submit">Create Order</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let itemIndex = 1;
+
+function openCreateModal() {
+    const modal = document.getElementById('createOrderModal');
+    modal.style.display = 'flex';
+    modal.classList.remove('hidden');
+    
+    // Reset form
+    const form = document.getElementById('manualOrderForm');
+    form.reset();
+    
+    // Reset items
+    itemIndex = 1;
+    const container = document.getElementById('orderItemsContainer');
+    container.innerHTML = `
+        <div class="order-item-row" data-item-index="0">
+            <div class="form-group">
+                <label>Product</label>
+                <select name="item_variant_0" class="item-variant" data-index="0" required autocomplete="off">
+                    <option value="">Select Product</option>
+                    {% for variant in product_variants %}
+                        <option value="{{ variant.id }}" 
+                                data-price="{{ variant.price|default:variant.product.price }}"
+                                data-stock="{{ variant.product.stock_quantity }}">
+                            {{ variant.product.name }} 
+                            {% if variant.sku %}({{ variant.sku }}){% endif %}
+                            - ₱{{ variant.price|default:variant.product.price }} 
+                            (Stock: {{ variant.product.stock_quantity }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Quantity</label>
+                <input type="number" name="item_quantity_0" class="item-quantity" 
+                       data-index="0" min="1" value="1" required autocomplete="off">
+            </div>
+            
+            <div class="form-group">
+                <label>Price</label>
+                <input type="number" name="item_price_0" class="item-price" 
+                       data-index="0" step="0.01" min="0" required autocomplete="off" readonly>
+            </div>
+            
+            <div class="form-group">
+                <label>&nbsp;</label>
+                <button type="button" class="btn-remove-item" onclick="removeItem(0)" style="display: none;">
+                    Remove
+                </button>
+            </div>
+        </div>
+    `;
+    
+    // Attach listeners to first item
+    attachItemListeners(0);
+    updateTotal();
+}
+
+function closeCreateModal() {
+    const modal = document.getElementById('createOrderModal');
+    modal.style.display = 'none';
+    modal.classList.add('hidden');
+}
+
+function attachItemListeners(index) {
+    const variantSelect = document.querySelector(`[name="item_variant_${index}"]`);
+    const quantityInput = document.querySelector(`[name="item_quantity_${index}"]`);
+    const priceInput = document.querySelector(`[name="item_price_${index}"]`);
+    
+    if (variantSelect) {
+        variantSelect.addEventListener('change', function() {
+            const selectedOption = this.options[this.selectedIndex];
+            const price = selectedOption.getAttribute('data-price');
+            if (price && priceInput) {
+                priceInput.value = price;
+                updateTotal();
+            }
+        });
+    }
+    
+    if (quantityInput) {
+        quantityInput.addEventListener('input', updateTotal);
+    }
+    
+    if (priceInput) {
+        priceInput.addEventListener('input', updateTotal);
+    }
+}
+
+function addItem() {
+    const container = document.getElementById('orderItemsContainer');
+    const currentIndex = itemIndex;
+    
+    const newRow = document.createElement('div');
+    newRow.className = 'order-item-row';
+    newRow.setAttribute('data-item-index', currentIndex);
+    
+    newRow.innerHTML = `
+        <div class="form-group">
+            <select name="item_variant_${currentIndex}" class="item-variant" data-index="${currentIndex}" required autocomplete="off">
+                <option value="">Select Product</option>
+                {% for variant in product_variants %}
+                    <option value="{{ variant.id }}" 
+                            data-price="{{ variant.price|default:variant.product.price }}"
+                            data-stock="{{ variant.product.stock_quantity }}">
+                        {{ variant.product.name }} 
+                        {% if variant.sku %}({{ variant.sku }}){% endif %}
+                        - ₱{{ variant.price|default:variant.product.price }} 
+                        (Stock: {{ variant.product.stock_quantity }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <input type="number" name="item_quantity_${currentIndex}" class="item-quantity" 
+                   data-index="${currentIndex}" min="1" value="1" required autocomplete="off">
+        </div>
+        
+        <div class="form-group">
+            <input type="number" name="item_price_${currentIndex}" class="item-price" 
+                   data-index="${currentIndex}" step="0.01" min="0" required autocomplete="off" readonly>
+        </div>
+        
+        <div class="form-group">
+            <button type="button" class="btn-remove-item" onclick="removeItem(${currentIndex})">
+                Remove
+            </button>
+        </div>
+    `;
+    
+    container.appendChild(newRow);
+    attachItemListeners(currentIndex);
+    itemIndex++;
+    updateTotal();
+}
+
+function removeItem(index) {
+    const row = document.querySelector(`[data-item-index="${index}"]`);
+    if (row) {
+        row.remove();
+        updateTotal();
+    }
+}
+
+function updateTotal() {
+    let total = 0;
+    const rows = document.querySelectorAll('.order-item-row');
+    
+    rows.forEach(row => {
+        const index = row.getAttribute('data-item-index');
+        const priceInput = row.querySelector(`[name="item_price_${index}"]`);
+        const quantityInput = row.querySelector(`[name="item_quantity_${index}"]`);
+        
+        if (priceInput && quantityInput) {
+            const price = parseFloat(priceInput.value) || 0;
+            const quantity = parseInt(quantityInput.value) || 0;
+            total += price * quantity;
+        }
+    });
+    
+    document.getElementById('orderTotal').textContent = '₱' + total.toFixed(2);
+}
+
+// Form submission
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('manualOrderForm');
+    
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            console.log('Form submitted');
+            
+            // Collect all items
+            const items = [];
+            const rows = document.querySelectorAll('.order-item-row');
+            
+            rows.forEach(row => {
+                const index = row.getAttribute('data-item-index');
+                const variantSelect = row.querySelector(`[name="item_variant_${index}"]`);
+                const quantityInput = row.querySelector(`[name="item_quantity_${index}"]`);
+                const priceInput = row.querySelector(`[name="item_price_${index}"]`);
+                
+                if (variantSelect && variantSelect.value) {
+                    const item = {
+                        product_variant_id: parseInt(variantSelect.value),
+                        quantity: parseInt(quantityInput.value),
+                        price_at_order: parseFloat(priceInput.value)
+                    };
+                    items.push(item);
+                    console.log('Item added:', item);
+                }
+            });
+            
+            if (items.length === 0) {
+                alert('Please add at least one item to the order');
+                return;
+            }
+            
+            // Set items_json
+            const itemsJson = JSON.stringify(items);
+            document.getElementById('items_json').value = itemsJson;
+            console.log('Items JSON:', itemsJson);
+            
+            // Submit the form
+            this.submit();
+        });
+    }
+});
+</script>

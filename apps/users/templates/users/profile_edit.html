@@ -1,0 +1,81 @@
+{% extends 'base_store.html' %}
+{% load static %}
+
+{% block title %}Edit Profile - SupplyTrack{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/users/profile.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+    <div class="profile-card">
+        <!-- Header -->
+        <div class="profile-header">
+            <div class="profile-icon">
+                <i class="fas fa-user-edit"></i>
+            </div>
+            <h1>Edit Your Profile</h1>
+            <p>Update your personal information and shipping address</p>
+        </div>
+
+        <!-- Messages -->
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">
+                        <i class="fas fa-{% if message.tags == 'error' %}exclamation-circle{% elif message.tags == 'success' %}check-circle{% else %}info-circle{% endif %}"></i>
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Profile Form -->
+        <form method="post" action="{% url 'users:profile_edit' %}" class="profile-form">
+            {% csrf_token %}
+            
+            <!-- Personal Information Section -->
+            <div class="form-section">
+                <h3 class="section-title">
+                    <i class="fas fa-user"></i> Personal Information
+                </h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Username</label>
+                        <input 
+                            type="text" 
+                            class="form-control disabled" 
+                            value="{{ user.username }}" 
+                            disabled
+                        >
+                        <small class="form-help">Username cannot be changed</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input 
+                            type="email" 
+                            class="form-control disabled" 
+                            value="{{ user.email }}" 
+                            disabled
+                        >
+                        <small class="form-help">Email cannot be changed</small>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone" class="form-label">
+                        Phone Number <span class="required">*</span>
+                    </label>
+                    <input 
+                        type="tel" 
+                        class="form-control" 
+                        id="phone" 
+                        name="phone" 
+                        value="{{ profile.phone }}" 
+                        placeholder="+63 912 345 6789" 
+                        required
+                    >
+                    <small class="form-help">For order updates and delivery coordination

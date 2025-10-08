@@ -1,0 +1,259 @@
+{% load static %}
+<!-- apps/inventory/templates/inventory/partials/permanent_delete_modal.html -->
+<div id="permanentDeleteModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header" style="background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);">
+            <h2>💀 Permanent Delete</h2>
+            <button class="close-btn" onclick="closePermanentDeleteModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="permanent-delete-confirmation">
+                <div class="danger-icon">💀</div>
+                <h3>⚠️ WARNING: Permanent Deletion</h3>
+                <p id="permanent-delete-message">Are you absolutely sure you want to permanently delete the selected products?</p>
+                <div class="danger-warning">
+                    <h4>🚨 This action cannot be undone!</h4>
+                    <ul>
+                        <li>Products will be completely removed from the database</li>
+                        <li>All associated data will be lost forever</li>
+                        <li>This action cannot be reversed</li>
+                    </ul>
+                </div>
+                
+                <div class="selected-products" id="permanent-selected-products-list">
+                    <!-- Selected products will be listed here -->
+                </div>
+                
+                <div class="confirmation-checkbox">
+                    <input type="checkbox" id="confirm-permanent-delete">
+                    <label for="confirm-permanent-delete">I understand this action is irreversible and I want to proceed</label>
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="button" class="btn-danger-inv" id="confirm-permanent-delete-btn" onclick="confirmPermanentDelete()" disabled>
+                        💀 Permanently Delete
+                    </button>
+                    <button type="button" class="btn-cancel" onclick="closePermanentDeleteModal()">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let permanentSelectedProductIds = [];
+
+function openPermanentDeleteModal() {
+    const selectedCheckboxes = document.querySelectorAll('.product-checkbox:checked');
+    
+    if (selectedCheckboxes.length === 0) {
+        alert('Please select products to permanently delete.');
+        return;
+    }
+    
+    permanentSelectedProductIds = Array.from(selectedCheckboxes).map(cb => cb.getAttribute('data-id'));
+    
+    const modal = document.getElementById('permanentDeleteModal');
+    const message = document.getElementById('permanent-delete-message');
+    const productsList = document.getElementById('permanent-selected-products-list');
+    const confirmBtn = document.getElementById('confirm-permanent-delete-btn');
+    const confirmCheckbox = document.getElementById('confirm-permanent-delete');
+    
+    if (modal) {
+        modal.style.display = 'block';
+        modal.classList.remove('hidden');
+        
+        if (message) {
+            message.textContent = `Are you absolutely sure you want to permanently delete ${permanentSelectedProductIds.length} product(s)?`;
+        }
+        
+        if (productsList) {
+            productsList.innerHTML = '';
+            selectedCheckboxes.forEach(checkbox => {
+                const productRow = checkbox.closest('tr');
+                const productName = productRow.querySelector('.product-name').textContent;
+                const productId = productRow.querySelector('.product-id').textContent;
+                
+                const productItem = document.createElement('div');
+                productItem.className = 'selected-product-item';
+                productItem.innerHTML = `
+                    <span class="product-name">${productName}</span>
+                    <span class="product-id">${productId}</span>
+                `;
+                productsList.appendChild(productItem);
+            });
+        }
+        
+        // Reset confirmation checkbox and button state
+        if (confirmCheckbox) {
+            confirmCheckbox.checked = false;
+            confirmCheckbox.addEventListener('change', function() {
+                if (confirmBtn) {
+                    confirmBtn.disabled = !this.checked;
+                }
+            });
+        }
+        
+        if (confirmBtn) {
+            confirmBtn.disabled = true;
+        }
+    }
+}
+
+function closePermanentDeleteModal() {
+    const modal = document.getElementById('permanentDeleteModal');
+    if (modal) {
+        modal.style.display = 'none';
+        modal.classList.add('hidden');
+    }
+    permanentSelectedProductIds = [];
+}
+
+function confirmPermanentDelete() {
+    if (permanentSelectedProductIds.length === 0) {
+        alert('No products selected for permanent deletion.');
+        return;
+    }
+    
+    const confirmCheckbox = document.getElementById('confirm-permanent-delete');
+    if (!confirmCheckbox || !confirmCheckbox.checked) {
+        alert('Please confirm that you understand this action is irreversible.');
+        return;
+    }
+    
+    fetch('/inventory/permanently-delete-products/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({ ids: permanentSelectedProductIds })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            closePermanentDeleteModal();
+            location.reload();
+        } else {
+            alert('Error permanently deleting products: ' + data.status);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error permanently deleting products. Please try again.');
+    });
+}
+</script>
+
+<style>
+.permanent-delete-confirmation {
+    text-align: center;
+    padding: 20px;
+}
+
+.danger-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+}
+
+.permanent-delete-confirmation h3 {
+    margin: 0 0 16px 0;
+    color: #dc2626;
+    font-size: 24px;
+}
+
+.permanent-delete-confirmation p {
+    margin: 0 0 16px 0;
+    color: #374151;
+    font-size: 16px;
+}
+
+.danger-warning {
+    background: #fef2f2;
+    border: 2px solid #fca5a5;
+    border-radius: 8px;
+    padding: 16px;
+    margin: 20px 0;
+    text-align: left;
+}
+
+.danger-warning h4 {
+    margin: 0 0 12px 0;
+    color: #dc2626;
+    font-size: 18px;
+}
+
+.danger-warning ul {
+    margin: 0;
+    padding-left: 20px;
+    color: #dc2626;
+}
+
+.danger-warning li {
+    margin-bottom: 8px;
+}
+
+.selected-products {
+    margin: 20px 0;
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 16px;
+    background: #f8fafc;
+}
+
+.selected-product-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.selected-product-item:last-child {
+    border-bottom: none;
+}
+
+.selected-product-item .product-name {
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.selected-product-item .product-id {
+    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    background: #f1f5f9;
+    color: #475569;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+.confirmation-checkbox {
+    margin: 20px 0;
+    text-align: left;
+    padding: 16px;
+    background: #fef3c7;
+    border: 1px solid #f59e0b;
+    border-radius: 8px;
+}
+
+.confirmation-checkbox input[type="checkbox"] {
+    margin-right: 8px;
+    transform: scale(1.2);
+}
+
+.confirmation-checkbox label {
+    font-weight: 600;
+    color: #92400e;
+    cursor: pointer;
+}
+
+#confirm-permanent-delete-btn:disabled {
+    background: #9ca3af;
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+</style>

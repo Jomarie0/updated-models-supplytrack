@@ -1,0 +1,77 @@
+<!-- templates/orders/manual_order_management/partials/_delete.html -->
+
+<div id="deleteModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 500px;">
+        <div class="modal-header" style="background: #dc2626;">
+            <h2>⚠️ Delete Orders</h2>
+            <button type="button" class="close-btn" onclick="closeDeleteModal()">&times;</button>
+        </div>
+        
+        <div class="modal-body">
+            <p style="font-size: 16px; color: #374151;">
+                Are you sure you want to delete the selected orders? This action will soft-delete the orders.
+            </p>
+            <p style="color: #6b7280; font-size: 14px; margin-top: 12px;">
+                <strong>Note:</strong> Stock will be restored automatically if orders are deleted.
+            </p>
+        </div>
+        
+        <div class="modal-actions">
+            <button type="button" class="btn-cancel" onclick="closeDeleteModal()">Cancel</button>
+            <button type="button" class="btn-submit" style="background: #dc2626;" onclick="confirmDelete()">
+                Delete Orders
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+function deleteSelected() {
+    const checkboxes = document.querySelectorAll('.order-checkbox:checked');
+    
+    if (checkboxes.length === 0) {
+        alert('Please select at least one order to delete');
+        return;
+    }
+    
+    const modal = document.getElementById('deleteModal');
+    modal.style.display = 'flex';
+    modal.classList.remove('hidden');
+}
+
+function closeDeleteModal() {
+    const modal = document.getElementById('deleteModal');
+    modal.style.display = 'none';
+    modal.classList.add('hidden');
+}
+
+function confirmDelete() {
+    const checkboxes = document.querySelectorAll('.order-checkbox:checked');
+    const ids = Array.from(checkboxes).map(cb => cb.value);
+    
+    fetch('/orders/manual/api/delete/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCSRFToken()
+        },
+        body: JSON.stringify({ ids: ids })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(`${data.deleted_count} order(s) deleted successfully!`);
+            location.reload();
+        } else {
+            alert('Error: ' + (data.error || 'Failed to delete orders'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Failed to delete orders');
+    })
+    .finally(() => {
+        closeDeleteModal();
+    });
+}
+</script>

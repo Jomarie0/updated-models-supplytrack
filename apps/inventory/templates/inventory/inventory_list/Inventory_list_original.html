@@ -1,0 +1,1335 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block styles %}
+<link rel="stylesheet" href="{% static 'css/inventory/inventory.css' %}">
+<style>
+/* Inventory Module Specific Styles */
+.inventory-module {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e5e7eb;
+    overflow: hidden;
+}
+
+.inventory-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 24px 32px;
+    border-bottom: none;
+}
+
+.inventory-header h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.inventory-header .subtitle {
+    margin-top: 8px;
+    opacity: 0.9;
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.inventory-actions {
+    padding: 24px 32px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.action-group {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.btn-inventory {
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 500;
+    font-size: 14px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-primary-inv {
+    background: #667eea;
+    color: white;
+}
+
+.btn-primary-inv:hover {
+    background: #5a67d8;
+    transform: translateY(-1px);
+}
+
+.btn-secondary-inv {
+    background: #6c757d;
+    color: white;
+}
+
+.btn-secondary-inv:hover {
+    background: #5a6268;
+    transform: translateY(-1px);
+}
+
+.btn-danger-inv {
+    background: #dc3545;
+    color: white;
+}
+
+.btn-danger-inv:hover {
+    background: #c82333;
+    transform: translateY(-1px);
+}
+
+.btn-outline-inv {
+    background: transparent;
+    color: #667eea;
+    border: 2px solid #667eea;
+}
+
+.btn-outline-inv:hover {
+    background: #667eea;
+    color: white;
+}
+
+.search-container {
+    position: relative;
+    max-width: 400px;
+    flex: 1;
+}
+
+.search-input {
+    width: 100%;
+    padding: 12px 16px 12px 44px;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: all 0.2s ease;
+    background: white;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.search-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9ca3af;
+    font-size: 16px;
+}
+
+/* Modern Table Styles */
+.inventory-table-container {
+    overflow-x: auto;
+    background: white;
+}
+
+.inventory-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.inventory-table thead {
+    background: #f8fafc;
+    border-bottom: 2px solid #e5e7eb;
+}
+
+.inventory-table th {
+    padding: 16px 24px;
+    text-align: left;
+    font-weight: 600;
+    color: #374151;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border: none;
+}
+
+.inventory-table td {
+    padding: 20px 24px;
+    border-bottom: 1px solid #f3f4f6;
+    vertical-align: middle;
+    border: none;
+}
+
+.inventory-table tbody tr {
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.inventory-table tbody tr:hover {
+    background: #f8fafc;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.inventory-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Product ID Styling */
+.product-id {
+    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    background: #f1f5f9;
+    color: #475569;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-block;
+}
+
+/* Product Name Styling */
+.product-name {
+    font-weight: 600;
+    color: #1f2937;
+    font-size: 15px;
+}
+
+.product-category {
+    background: #e0e7ff;
+    color: #3730a3;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-block;
+}
+
+/* Stock Level Styling */
+.stock-level {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+}
+
+.stock-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.stock-critical { 
+    background: #dc2626; 
+    animation: pulse 2s infinite;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.3);
+}
+.stock-low { background: #f59e0b; }
+.stock-medium { background: #3b82f6; }
+.stock-high { background: #10b981; }
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+/* Dynamic Reorder Level Styling */
+.dynamic-reorder-level {
+    position: relative;
+    min-width: 100px;
+    text-align: center;
+}
+
+.reorder-value {
+    font-weight: 700;
+    font-size: 16px;
+    transition: all 0.3s ease;
+    padding: 8px 16px;
+    border-radius: 8px;
+    display: inline-block;
+    min-width: 40px;
+}
+
+.loading-indicator {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: translateY(-50%) rotate(0deg); }
+    to { transform: translateY(-50%) rotate(360deg); }
+}
+
+/* Reorder Level Color Coding */
+.reorder-value[style*="color: #dc3545"] {
+    background: linear-gradient(135deg, #fee2e2, #fecaca);
+    color: #dc2626;
+    border: 1px solid #fca5a5;
+    box-shadow: 0 2px 4px rgba(220, 38, 38, 0.1);
+}
+
+.reorder-value[style*="color: #28a745"] {
+    background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+    color: #059669;
+    border: 1px solid #6ee7b7;
+    box-shadow: 0 2px 4px rgba(5, 150, 105, 0.1);
+}
+
+.reorder-value[style*="color: #6c757d"] {
+    background: #f3f4f6;
+    color: #6b7280;
+    border: 1px solid #d1d5db;
+}
+
+/* Actions Column */
+.actions-cell {
+    text-align: right;
+    padding-right: 32px;
+}
+
+.btn-view-details {
+    background: #667eea;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-view-details:hover {
+    background: #5a67d8;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+}
+
+/* Checkbox Styling */
+.checkbox-cell {
+    width: 50px;
+    text-align: center;
+}
+
+.custom-checkbox {
+    width: 18px;
+    height: 18px;
+    accent-color: #667eea;
+    cursor: pointer;
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 60px 32px;
+    color: #6b7280;
+}
+
+.empty-state-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+}
+
+.empty-state h3 {
+    margin: 0 0 8px 0;
+    color: #374151;
+    font-weight: 600;
+}
+
+.empty-state p {
+    margin: 0;
+    font-size: 14px;
+}
+
+/* Modal Styles */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+
+
+    align-items: center;
+    justify-content: center;
+
+}
+
+.modal:not(.hidden) {
+    display: block;
+}
+
+.modal-content {
+    
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 800px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 0;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
+                0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    /* animation: modalSlideIn 0.3s ease-out; */
+}
+
+
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-50px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 24px 32px;
+    border-radius: 12px 12px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.close-btn {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 28px;
+    cursor: pointer;
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: all 0.2s ease;
+}
+
+.close-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.modal-body {
+    padding: 32px;
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 24px;
+}
+
+.detail-section {
+    background: #f8fafc;
+    padding: 20px;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+}
+
+.detail-section h3 {
+    margin: 0 0 16px 0;
+    color: #374151;
+    font-size: 16px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.detail-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.detail-item:last-child {
+    border-bottom: none;
+}
+
+.detail-label {
+    font-weight: 500;
+    color: #6b7280;
+    font-size: 14px;
+}
+
+.detail-value {
+    font-weight: 600;
+    color: #1f2937;
+    font-size: 14px;
+}
+/* Modal container styled like a card */
+.themed-modal {
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  padding: 0;
+  background: #fff;
+  max-width: 940px;
+  width: 100%;
+}
+
+/* Title (in header) */
+.modal-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0;
+}
+/* Grid layout for inputs */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem 2rem;
+  margin-bottom: 1.5rem;
+}
+
+/* Labels + inputs */
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-bottom: 0.3rem;
+  color: #333;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  background: #fafafa;
+  transition: all 0.2s ease;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: #1a73e8;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(26, 115, 232, 0.3);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 70px;
+}
+
+/* Actions row */
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+/* Buttons styled to match header buttons */
+.btn-submit {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+  border: none;
+  padding: 0.7rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-submit:hover {
+  background: linear-gradient(135deg, #5a67d8, #6b46c1);
+}
+
+.btn-cancel {
+  background: #f3f4f6;
+  color: #333;
+  border: 1px solid #ddd;
+  padding: 0.7rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-cancel:hover {
+  background: #e5e7eb;
+}
+
+/* Error box */
+.error-messages {
+  background: #fde8e8;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+  padding: 0.9rem 1rem;
+  border-radius: 6px;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .inventory-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .action-group {
+        justify-content: center;
+    }
+    
+    .search-container {
+        max-width: none;
+    }
+    
+    .inventory-table th,
+    .inventory-table td {
+        padding: 12px 16px;
+    }
+    
+    .modal-content {
+        width: 95%;
+        margin: 10% auto;
+    }
+    
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Utility Classes */
+.hidden { display: none !important; }
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.font-mono { font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="inventory-module">
+    <!-- Header Section -->
+    <div class="inventory-header">
+        <h1>
+            📦 Inventory Management
+        </h1>
+        <div class="subtitle">Real-time inventory tracking with intelligent reorder levels</div>
+    </div>
+
+    <!-- Actions Section -->
+    <div class="inventory-actions">
+        <div class="action-group">
+            {% if request.user.role == 'admin' or request.user.role == 'manager' or request.user.role == 'staff' %}
+                <button class="btn-inventory btn-primary-inv" onclick="openModal('add')">
+                    ➕ Add Product
+                </button>
+                <button class="btn-inventory btn-secondary-inv" onclick="populateFormForUpdate()">
+                    ✏️ Update
+                </button>
+                <button class="btn-inventory btn-danger-inv" onclick="deleteSelected()">
+                    🗑️ Delete
+                </button>
+                <a href="{% url 'inventory:archive_list' %}" class="btn-inventory btn-outline-inv">
+                    📁 Archived
+                </a>
+            {% endif %}
+        </div>
+        
+        <div class="search-container">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="search-input" placeholder="Search products by name, ID, or category..." />
+        </div>
+    </div>
+
+    <!-- Table Section -->
+    <div class="inventory-table-container">
+        <table class="inventory-table">
+            <thead>
+                <tr>
+                    <th class="checkbox-cell">
+                        <input type="checkbox" id="select-all" class="custom-checkbox">
+                    </th>
+                    <th>Product ID</th>
+                    <th>Product Name</th>
+                    <th>Stock Level</th>
+                    <th>Reorder Level</th>
+                    <th>Category</th>
+                    <th class="actions-cell">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr data-product-id="{{ product.id }}">
+
+                <!-- <tr onclick="viewProductDetails('{{ product.id }}')" data-product-id="{{ product.id }}"> -->
+                    <td class="checkbox-cell" onclick="event.stopPropagation()">
+                        <input type="checkbox" class="product-checkbox custom-checkbox" data-id="{{ product.id }}">
+                    </td>
+                    <td>
+                        <span class="product-id">{{ product.product_id }}</span>
+                    </td>
+                    <td>
+                        <div class="product-name">{{ product.name }}</div>
+                    </td>
+                    <td>
+                        <div class="stock-level">
+                            <span class="stock-indicator {{ product.stock_level_class }}"></span>
+                            {{ product.stock_quantity }} {{ product.unit }}
+                        </div>
+                    </td>
+                    <td class="dynamic-reorder-level" data-product-id="{{ product.product_id }}" data-current-stock="{{ product.stock_quantity }}">
+                        <span class="reorder-value" title="Calculated: Forecasted Demand - Current Stock">{{ product.reorder_level }}</span>
+                        <span class="loading-indicator" style="display: none;">⏳</span>
+                    </td>
+                    <td>
+                        <span class="product-category">{{ product.category.name|default:"Uncategorized" }}</span>
+                    </td>
+                    <td class="actions-cell" onclick="event.stopPropagation()">
+                        <button class="btn-view-details" onclick="viewProductDetails('{{ product.id }}')">
+                            👁️ View Details
+                        </button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="empty-state">
+                        <div class="empty-state-icon">📦</div>
+                        <h3>No products found</h3>
+                        <p>Get started by adding your first product to the inventory.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Product Details Modal -->
+<div id="productDetailsModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="modalProductName">Product Details</h2>
+            <button class="close-btn" onclick="closeProductDetailsModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="detail-grid" id="productDetailsContent">
+                <!-- Product details will be loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- <div id="formModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal()">&times;</span>
+        <h2 id="modal-title">Add Product</h2>
+        <form method="POST" id="product-form">
+            {% csrf_token %}
+            <input type="hidden" name="product_id" id="hidden-product-id"> 
+
+            {% if form.errors %}
+                <div class="error-messages">
+                    <ul>
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <li>{{ field.label }}: {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            {{ form.as_p }}
+            <button type="submit" class="submit-btn">Save</button>
+        </form>
+    </div>
+</div> -->
+
+<div id="formModal" class="modal" style="display: none;">
+    <div class="modal-content themed-modal">
+        <div class="modal-header">
+            <h2 id="modal-title" class="modal-title">Add Product</h2>
+            <button class="close-btn" onclick="closeModal()">&times;</button>
+        </div>
+
+        <div class="modal-body">
+            <form method="POST" id="product-form">
+                {% csrf_token %}
+                <input type="hidden" name="product_id" id="hidden-product-id"> 
+
+                {% if form.errors %}
+                    <div class="error-messages">
+                        <ul>
+                            {% for field in form %}
+                                {% for error in field.errors %}
+                                    <li>{{ field.label }}: {{ error }}</li>
+                                {% endfor %}
+                            {% endfor %}
+                            {% for error in form.non_field_errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                <div class="form-grid">
+                    {% for field in form %}
+                        <div class="form-group">
+                            {{ field.label_tag }}
+                            {{ field }}
+                            {% if field.help_text %}
+                                <small class="help-text">{{ field.help_text }}</small>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="modal-actions">
+                    <button type="submit" class="btn-submit submit-btn">Save</button>
+                    <button type="button" class="btn-cancel" onclick="closeModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+  
+
+<script>
+    // COMPLETE FIXED JavaScript - Replace your entire script section with this
+
+document.addEventListener('DOMContentLoaded', function() {
+    // FORCE CLOSE ALL MODALS ON PAGE LOAD
+    const productDetailsModal = document.getElementById('productDetailsModal');
+    const formModal = document.getElementById('formModal');
+    
+    if (productDetailsModal) {
+        productDetailsModal.style.display = 'none';
+        productDetailsModal.classList.add('hidden');
+    }
+    
+    if (formModal) {
+        formModal.style.display = 'none';
+        formModal.classList.add('hidden');
+    }
+
+    // Add debug logging
+    console.log('Inventory page loaded, modals forcibly closed');
+
+    // --- Modal Control Functions ---
+    window.openModal = function(mode = 'add') { 
+        console.log('openModal called with mode:', mode);
+        
+        const modal = document.getElementById('formModal');
+        if (!modal) {
+            console.error('Form modal not found');
+            return;
+        }
+        
+        modal.style.display = 'block';
+        modal.classList.remove('hidden');
+        
+        if (mode === 'add') {
+            const hiddenInput = document.getElementById('hidden-product-id');
+            const modalTitle = document.getElementById("modal-title");
+            const submitBtn = document.querySelector(".submit-btn");
+            const form = document.getElementById('product-form');
+            
+            if (hiddenInput) hiddenInput.value = '';
+            if (modalTitle) modalTitle.textContent = "Add Product";
+            if (submitBtn) submitBtn.textContent = "Save";
+            if (form) form.reset();
+        }
+    };
+
+    window.closeModal = function() {
+        console.log('closeModal called');
+        
+        const modal = document.getElementById('formModal');
+        if (modal) {
+            modal.style.display = 'none';
+            modal.classList.add('hidden');
+            
+            const form = document.getElementById('product-form');
+            const hiddenInput = document.getElementById("hidden-product-id");
+            const modalTitle = document.getElementById("modal-title");
+            const submitBtn = document.querySelector(".submit-btn");
+            
+            if (form) form.reset();
+            if (hiddenInput) hiddenInput.value = '';
+            if (modalTitle) modalTitle.textContent = "Add Product";
+            if (submitBtn) submitBtn.textContent = "Save";
+        }
+    };
+
+    // --- Product Details Modal Functions (COMPLETELY REWRITTEN) ---
+    window.viewProductDetails = function(productId) {
+        console.log('viewProductDetails called with productId:', productId);
+        
+        // STRICT VALIDATION - Don't proceed if productId is invalid
+        if (!productId || 
+            productId === 'undefined' || 
+            productId === 'null' || 
+            productId === '' || 
+            productId === 'NaN') {
+            console.error('Invalid or empty product ID, aborting modal open:', productId);
+            return false; // Explicitly return false
+        }
+
+        // Find the product row
+        const row = document.querySelector(`tr[data-product-id="${productId}"]`);
+        if (!row) {
+            console.error('Product row not found for ID:', productId);
+            alert('Error: Product not found in table');
+            return false;
+        }
+
+        // Extract data with null checks
+        const productIdElement = row.querySelector('.product-id');
+        const productNameElement = row.querySelector('.product-name');
+        
+        if (!productNameElement || !productNameElement.textContent.trim()) {
+            console.error('Product name element not found or empty');
+            alert('Error: Product information incomplete');
+            return false;
+        }
+
+        // Build product data object safely
+        const productData = {
+            id: productId,
+            productId: productIdElement ? productIdElement.textContent.trim() : 'N/A',
+            name: productNameElement.textContent.trim(),
+            stock: safeGetText(row, '.stock-level'),
+            reorderLevel: safeGetText(row, '.reorder-value'),
+            category: safeGetText(row, '.product-category', 'Uncategorized')
+        };
+
+        console.log('Product data extracted:', productData);
+
+        // Show modal safely
+        const modal = document.getElementById('productDetailsModal');
+        if (!modal) {
+            console.error('Product details modal element not found');
+            alert('Error: Modal not available');
+            return false;
+        }
+
+        // Update modal title
+        const modalTitle = document.getElementById('modalProductName');
+        if (modalTitle) {
+            modalTitle.textContent = productData.name;
+        }
+
+        // Show modal
+        modal.style.display = 'block';
+        modal.classList.remove('hidden');
+        
+        console.log('Modal opened successfully');
+
+        // Load detailed information
+        loadProductDetails(productId, productData);
+        
+        return true; // Explicitly return success
+    };
+
+    // Helper function to safely get text content
+    function safeGetText(row, selector, defaultValue = 'N/A') {
+        const element = row.querySelector(selector);
+        return element && element.textContent ? element.textContent.trim() : defaultValue;
+    }
+
+    window.closeProductDetailsModal = function() {
+        console.log('closeProductDetailsModal called');
+        
+        const modal = document.getElementById('productDetailsModal');
+        if (modal) {
+            modal.style.display = 'none';
+            modal.classList.add('hidden');
+            console.log('Product details modal closed');
+        }
+    };
+
+    async function loadProductDetails(productId, fallbackData) {
+        const content = document.getElementById('productDetailsContent');
+        if (!content) {
+            console.error('Product details content container not found');
+            return;
+        }
+
+        // Show loading state
+        content.innerHTML = `
+            <div style="text-align: center; padding: 40px;">
+                <div style="font-size: 24px; margin-bottom: 16px;">⏳</div>
+                <div>Loading product details...</div>
+            </div>
+        `;
+
+        try {
+            // Try API first
+            const response = await fetch(`/inventory/api/product-details/${productId}/`);
+            if (response.ok) {
+                const product = await response.json();
+                console.log('API data loaded:', product);
+                displayProductDetails(product);
+            } else {
+                console.warn('API not available (status:', response.status, '), using table data');
+                displayBasicProductDetails(fallbackData);
+            }
+        } catch (error) {
+            console.warn('API call failed:', error.message);
+            displayBasicProductDetails(fallbackData);
+        }
+    }
+
+    function displayProductDetails(product) {
+        const content = document.getElementById('productDetailsContent');
+        if (!content) return;
+
+        // Safe value extraction with defaults
+        const getValue = (obj, path, defaultVal = 'N/A') => {
+            return path.split('.').reduce((o, p) => o && o[p], obj) || defaultVal;
+        };
+
+        content.innerHTML = `
+            <div class="detail-section">
+                <h3>📋 Basic Information</h3>
+                <div class="detail-item">
+                    <span class="detail-label">Product ID</span>
+                    <span class="detail-value font-mono">${getValue(product, 'product_id')}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Product Name</span>
+                    <span class="detail-value">${getValue(product, 'name')}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Description</span>
+                    <span class="detail-value">${getValue(product, 'description', 'No description available')}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Category</span>
+                    <span class="detail-value">${getValue(product, 'category.name', 'Uncategorized')}</span>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>📊 Inventory Information</h3>
+                <div class="detail-item">
+                    <span class="detail-label">Current Stock</span>
+                    <span class="detail-value">${getValue(product, 'stock_quantity', '0')} ${getValue(product, 'unit', '')}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Reorder Level</span>
+                    <span class="detail-value">${getValue(product, 'reorder_level', '0')}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Unit</span>
+                    <span class="detail-value">${getValue(product, 'unit')}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Total Sales</span>
+                    <span class="detail-value">${getValue(product, 'total_sales', '0')}</span>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>💰 Pricing Information</h3>
+                <div class="detail-item">
+                    <span class="detail-label">Selling Price</span>
+                    <span class="detail-value">₱${getValue(product, 'price', '0.00')}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Cost Price</span>
+                    <span class="detail-value">₱${getValue(product, 'cost_price', '0.00')}</span>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>🏢 Supplier Information</h3>
+                <div class="detail-item">
+                    <span class="detail-label">Supplier</span>
+                    <span class="detail-value">${getValue(product, 'supplier.name', 'No supplier assigned')}</span>
+                </div>
+            </div>
+        `;
+    }
+
+    function displayBasicProductDetails(productData) {
+        const content = document.getElementById('productDetailsContent');
+        if (!content) return;
+
+        if (!productData || !productData.name) {
+            content.innerHTML = `
+                <div class="detail-section">
+                    <h3 style="color: #dc2626;">❌ Error</h3>
+                    <p style="color: #dc2626;">No valid product data available</p>
+                </div>
+            `;
+            return;
+        }
+
+        content.innerHTML = `
+            <div class="detail-section">
+                <h3>📋 Basic Information</h3>
+                <div class="detail-item">
+                    <span class="detail-label">Product ID</span>
+                    <span class="detail-value font-mono">${productData.productId || 'N/A'}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Product Name</span>
+                    <span class="detail-value">${productData.name || 'N/A'}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Category</span>
+                    <span class="detail-value">${productData.category || 'Uncategorized'}</span>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>📊 Inventory Information</h3>
+                <div class="detail-item">
+                    <span class="detail-label">Current Stock</span>
+                    <span class="detail-value">${productData.stock || 'N/A'}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Reorder Level</span>
+                    <span class="detail-value">${productData.reorderLevel || 'N/A'}</span>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>ℹ️ Note</h3>
+                <p style="color: #6b7280; font-size: 14px; margin: 0;">
+                    Limited information available. API endpoint may not be configured.
+                </p>
+            </div>
+        `;
+    }
+
+    // --- PREVENT AUTOMATIC MODAL TRIGGERS ---
+    
+    // Override any potential automatic calls
+    const originalViewDetails = window.viewProductDetails;
+    window.viewProductDetails = function(productId) {
+        // Add a small delay to prevent automatic calls during page load
+        if (document.readyState !== 'complete') {
+            console.log('Page still loading, ignoring viewProductDetails call');
+            return false;
+        }
+        return originalViewDetails(productId);
+    };
+
+    // --- Rest of your existing functions (Update, Delete, Search, etc.) ---
+    
+    window.populateFormForUpdate = function() {
+        const selectedCheckboxes = document.querySelectorAll('.product-checkbox:checked');
+
+        if (selectedCheckboxes.length !== 1) {
+            alert("Please select exactly one product to update.");
+            return;
+        }
+
+        const selectedRow = selectedCheckboxes[0].closest('tr');
+        const cells = selectedRow.querySelectorAll('td');
+
+        // Safe data extraction
+        const product = {
+            id: selectedCheckboxes[0].dataset.id, 
+            product_id: cells[1] ? cells[1].textContent.trim() : '',
+            name: cells[2] ? cells[2].textContent.trim() : '',
+            description: cells[3] ? cells[3].textContent.trim() : '',
+            supplier_id: cells[4] ? cells[4].dataset.supplierId : '', 
+            price: cells[5] ? cells[5].textContent.trim() : '',
+            stock_quantity: cells[6] ? cells[6].textContent.trim() : '',
+            reorder_level: cells[7] ? cells[7].textContent.trim() : '',
+            unit: cells[8] ? cells[8].textContent.trim() : '',
+            category_id: cells[9] ? cells[9].dataset.categoryId : '', 
+        };
+
+        const hiddenInput = document.getElementById("hidden-product-id");
+        if (hiddenInput) hiddenInput.value = product.id;
+        
+        // Safely populate form fields
+        const setFieldValue = (id, value) => {
+            const field = document.getElementById(id);
+            if (field && value) field.value = value;
+        };
+
+        setFieldValue('id_product_id', product.product_id);
+        setFieldValue('id_name', product.name);
+        setFieldValue('id_description', product.description);
+        setFieldValue('id_price', product.price);
+        setFieldValue('id_stock_quantity', product.stock_quantity);
+        setFieldValue('id_reorder_level', product.reorder_level);
+        setFieldValue('id_unit', product.unit);
+        setFieldValue('id_supplier', product.supplier_id);
+        setFieldValue('id_category', product.category_id);
+
+        const modalTitle = document.getElementById("modal-title");
+        const submitBtn = document.querySelector(".submit-btn");
+        
+        if (modalTitle) modalTitle.textContent = "Update Product";
+        if (submitBtn) submitBtn.textContent = "Update";
+
+        openModal('update'); 
+    };
+
+    // Search functionality
+    const searchInput = document.querySelector('.search-input');
+    if (searchInput) {
+        searchInput.addEventListener('input', function (e) {
+            const keyword = e.target.value.toLowerCase();
+            const rows = document.querySelectorAll('.inventory-table tbody tr');
+
+            rows.forEach(row => {
+                const cells = Array.from(row.children);
+                const rowText = cells.slice(1).map(cell => cell.textContent.toLowerCase()).join(' ');
+
+                row.style.display = rowText.includes(keyword) ? '' : 'none';
+            });
+        });
+    }
+
+    // Delete functionality
+    window.deleteSelected = function() {
+        const ids = Array.from(document.querySelectorAll('.product-checkbox:checked'))
+            .map(cb => cb.dataset.id);
+        
+        if (ids.length === 0) {
+            alert("Please select at least one product to delete.");
+            return;
+        }
+    
+        if (!confirm("Are you sure you want to delete the selected products?")) {
+            return;
+        }
+    
+        // Get CSRF token
+        const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+        const csrfToken = csrfInput ? csrfInput.value : '';
+
+        fetch(window.location.origin + "/inventory/delete-products/", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({ ids })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                location.reload(); 
+            } else {
+                alert("Failed to delete products: " + (data.message || "Unknown error"));
+            }
+        })
+        .catch(error => {
+            console.error("Error:", error);
+            alert("An error occurred while deleting.");
+        });
+    };
+    
+    // Checkbox logic
+    const selectAllCheckbox = document.getElementById('select-all');
+    const productCheckboxes = document.querySelectorAll('.product-checkbox');
+
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', function () {
+            productCheckboxes.forEach(cb => cb.checked = selectAllCheckbox.checked);
+        });
+    }
+
+    productCheckboxes.forEach(cb => {
+        cb.addEventListener('change', function() {
+            if (this.checked) {
+                productCheckboxes.forEach(otherCb => {
+                    if (otherCb !== this) {
+                        otherCb.checked = false;
+                    }
+                });
+            }
+            
+            if (selectAllCheckbox) {
+                const allChecked = Array.from(productCheckboxes).every(checkbox => checkbox.checked);
+                selectAllCheckbox.checked = allChecked;
+            }
+        });
+    });
+
+    // Window click handler
+    window.onclick = function(event) {
+        const productModal = document.getElementById('productDetailsModal');
+        const formModal = document.getElementById('formModal');
+        
+        if (event.target === productModal) {
+            closeProductDetailsModal();
+        }
+        
+        if (event.target === formModal) {
+            closeModal();
+        }
+    };
+
+    // FINAL CHECK: Ensure modals are closed after everything loads
+    setTimeout(function() {
+        if (productDetailsModal) {
+            productDetailsModal.style.display = 'none';
+            productDetailsModal.classList.add('hidden');
+        }
+        if (formModal) {
+            formModal.style.display = 'none';
+            formModal.classList.add('hidden');
+        }
+        console.log('Final modal state check completed');
+    }, 500);
+
+    console.log('All inventory page functionality initialized');
+});
+</script>
+{% endblock %}

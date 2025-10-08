@@ -1,0 +1,164 @@
+<!-- apps/orders/templates/orders/manual_order_management/partials/_details.html -->
+
+<div id="detailsModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="details-order-id">Order Details</h2>
+            <button class="close-btn" onclick="closeDetailsModal()">&times;</button>
+        </div>
+
+        <div class="modal-body">
+            <div class="detail-grid" id="details-content">
+                <!-- Content loaded via AJAX -->
+            </div>
+            
+            <div style="margin-top: 24px; padding: 20px; background: #f8fafc; border-radius: 8px;">
+                <h3 style="margin: 0 0 16px 0; color: #0c4a6e;">Update Status</h3>
+                <div style="display: flex; gap: 12px; align-items: center;">
+                    <select id="update-status-select" class="form-control" style="flex: 1;">
+                        <option value="Pending">Pending</option>
+                        <option value="Processing">Processing</option>
+                        <option value="Shipped">Shipped</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Canceled">Canceled</option>
+                        <option value="Returned">Returned</option>
+                    </select>
+                    <button class="btn-submit" onclick="updateOrderStatus()">Update Status</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentOrderId = null;
+
+function openDetailsModal(orderId) {
+    currentOrderId = orderId;
+    const modal = document.getElementById('detailsModal');
+    modal.style.display = 'flex';
+    modal.classList.remove('hidden');
+    
+    // Show loading
+    document.getElementById('details-content').innerHTML = '<div style="text-align: center; padding: 40px;">Loading...</div>';
+    
+    // Fetch order details
+    fetch(`/orders/manual/api/details/${orderId}/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                document.getElementById('details-content').innerHTML = `<div style="color: #dc2626;">${data.error}</div>`;
+                return;
+            }
+            
+            // Update modal title
+            document.getElementById('details-order-id').textContent = data.manual_order_id;
+            
+            // Set current status in dropdown
+            document.getElementById('update-status-select').value = data.status;
+            
+            // Build items HTML
+            let itemsHTML = '';
+            data.items.forEach(item => {
+                itemsHTML += `
+                    <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e5e7eb;">
+                        <div>
+                            <div style="font-weight: 600;">${item.product_name}</div>
+                            <div style="font-size: 12px; color: #6b7280;">SKU: ${item.variant_sku}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div>₱${item.price.toFixed(2)} × ${item.quantity}</div>
+                            <div style="font-weight: 600;">₱${item.total.toFixed(2)}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            // Populate details
+            document.getElementById('details-content').innerHTML = `
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
+                    <div>
+                        <h3 style="color: #0c4a6e; margin-bottom: 12px;">Customer Information</h3>
+                        <p><strong>Name:</strong> ${data.customer_name}</p>
+                        <p><strong>Email:</strong> ${data.customer_email}</p>
+                        <p><strong>Phone:</strong> ${data.customer_phone}</p>
+                    </div>
+                    
+                    <div>
+                        <h3 style="color: #0c4a6e; margin-bottom: 12px;">Order Information</h3>
+                        <p><strong>Source:</strong> ${data.order_source}</p>
+                        <p><strong>Payment:</strong> ${data.payment_method}</p>
+                        <p><strong>Status:</strong> <span class="status-badge status-${data.status.toLowerCase()}">${data.status}</span></p>
+                        <p><strong>Order Date:</strong> ${new Date(data.order_date).toLocaleString()}</p>
+                        ${data.expected_delivery_date ? `<p><strong>Expected Delivery:</strong> ${new Date(data.expected_delivery_date).toLocaleDateString()}</p>` : ''}
+                    </div>
+                    
+                    <div>
+                        <h3 style="color: #0c4a6e; margin-bottom: 12px;">Addresses</h3>
+                        <p><strong>Shipping:</strong><br>${data.shipping_address}</p>
+                        <p><strong>Billing:</strong><br>${data.billing_address}</p>
+                    </div>
+                    
+                    ${data.notes ? `
+                    <div>
+                        <h3 style="color: #0c4a6e; margin-bottom: 12px;">Notes</h3>
+                        <p>${data.notes}</p>
+                    </div>
+                    ` : ''}
+                </div>
+                
+                <div style="margin-top: 24px;">
+                    <h3 style="color: #0c4a6e; margin-bottom: 12px;">Order Items</h3>
+                    ${itemsHTML}
+                    <div style="text-align: right; margin-top: 16px; padding-top: 16px; border-top: 2px solid #0c4a6e;">
+                        <span style="font-size: 18px; font-weight: 600;">Total: </span>
+                        <span style="font-size: 24px; font-weight: 700; color: #0891b2;">₱${data.total_cost.toFixed(2)}</span>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 16px; font-size: 12px; color: #6b7280;">
+                    <p>Created by: ${data.created_by} on ${new Date(data.created_at).toLocaleString()}</p>
+                </div>
+            `;
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('details-content').innerHTML = '<div style="color: #dc2626;">Error loading order details</div>';
+        });
+}
+
+function closeDetailsModal() {
+    const modal = document.getElementById('detailsModal');
+    modal.style.display = 'none';
+    modal.classList.add('hidden');
+    currentOrderId = null;
+}
+
+function updateOrderStatus() {
+    if (!currentOrderId) return;
+    
+    const newStatus = document.getElementById('update-status-select').value;
+    
+    fetch(`/orders/manual/api/update/${currentOrderId}/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCSRFToken()
+        },
+        body: JSON.stringify({ status: newStatus })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Status updated successfully!');
+            location.reload();
+        } else {
+            alert('Error: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while updating status.');
+    });
+}
+</script>
