@@ -65,7 +65,7 @@
                 <li>
                     <li><a href="{% url 'inventory:dashboard' %}" class="menu-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a></li>
                     <li><a href="{% url 'inventory:inventory_list' %}" class="menu-item {% if request.resolver_match.url_name == 'inventory_list' %}active{% endif %}">Inventory</a></li>
-                    <li><a href="{% url 'orders:customer_orders_management' %}" class="menu-item {% if request.resolver_match.url_name == 'customer_orders_management' %}active{% endif %}">Customer Orders</a></li>
+                    <li><a href="{% url 'orders:order_list' %}" class="menu-item {% if request.resolver_match.url_name == 'order_list' %}active{% endif %}">Customer Orders</a></li>
                 </li>
             {% elif request.user.role == 'supplier' %}
                 <li>
@@ -100,174 +100,132 @@
         </div>
     </template>
 
-    <!-- TOAST DISPLAY SCRIPT -->
     <script>
-        function showToast(message, type = "success") {
-        const container = document.getElementById("toast-container");
-        const template = document.getElementById("toast-template");
-        const clone = template.content.cloneNode(true);
-        const toast = clone.querySelector(".toast");
-        const msgEl = clone.querySelector(".toast-message");
-
-        toast.classList.remove("text-bg-success", "text-bg-danger", "text-bg-warning");
-        toast.classList.add(`text-bg-${type}`);
-        msgEl.textContent = message;
-
-        container.appendChild(clone);
-
-        const bsToast = new bootstrap.Toast(container.lastElementChild, {
-            delay: 5000,
-            autohide: true
-        });
-        bsToast.show();
-
-        container.lastElementChild.addEventListener("hidden.bs.toast", function () {
-            this.remove();
-        });
-    }
-
-        // DI KO SURE KUNG MAY MAAPEKTUHAN KAPAG TINANGGAL KO ITO
         document.addEventListener("DOMContentLoaded", function () {
+            // =========================
+            // TOAST MESSAGES
+            // =========================
+            function showToast(message, type = "success") {
+                const container = document.getElementById("toast-container");
+                if (!container) return;
+        
+                const template = document.getElementById("toast-template");
+                if (!template) return;
+        
+                const clone = template.content.cloneNode(true);
+                const toast = clone.querySelector(".toast");
+                const msgEl = clone.querySelector(".toast-message");
+        
+                toast.classList.remove("text-bg-success", "text-bg-danger", "text-bg-warning");
+                toast.classList.add(`text-bg-${type}`);
+                msgEl.textContent = message;
+        
+                container.appendChild(clone);
+        
+                const bsToast = new bootstrap.Toast(container.lastElementChild, {
+                    delay: 5000,
+                    autohide: true
+                });
+                bsToast.show();
+        
+                container.lastElementChild.addEventListener("hidden.bs.toast", function () {
+                    this.remove();
+                });
+            }
+        
             {% if messages %}
                 {% for message in messages %}
                     showToast("{{ message|escapejs }}", "{{ message.tags }}");
                 {% endfor %}
             {% endif %}
-        });
-
-        // Sidebar Dropdown Logic
-        document.addEventListener("DOMContentLoaded", function () {
-            const dropdownMenu = document.getElementById('orderDropdown');
-            const toggleButton = document.getElementById('orderToggleBtn');
-            const arrowIcon = document.getElementById('orderArrow');
-
-            if (!dropdownMenu || !toggleButton || !arrowIcon) {
-                console.warn('Dropdown elements not found. Skipping dropdown setup.');
-                return;
-            }
-
-            let isDropdownOpen = dropdownMenu.classList.contains('open');
-            arrowIcon.classList.toggle('rotated', isDropdownOpen);
-
-            toggleButton.addEventListener('click', function (e) {
-                e.stopPropagation();
-                isDropdownOpen = !isDropdownOpen;
-
-                dropdownMenu.classList.toggle('open', isDropdownOpen);
-                dropdownMenu.classList.toggle('hidden', !isDropdownOpen);
-                arrowIcon.classList.toggle('rotated', isDropdownOpen);
-            });
-
-            document.addEventListener('click', function (e) {
-                const isClickInsideMenu = dropdownMenu.contains(e.target);
-                const isClickOnToggle = toggleButton.contains(e.target);
-                const isClickOnSubmenuItem = e.target.classList.contains('submenu-item') || e.target.closest('.submenu-item');
-
-                // Get current URL path
-                const currentPath = window.location.pathname;
-
-                // Define paths where dropdown should stay open regardless of clicks
-                const keepOpenPaths = [
-                    '/orders/',             // example purchase order URL root
-                    '/purchase_orders/',    // adjust as your real paths
-                    '/customer_orders/',    // adjust as needed
-                    '/suppliers/orders/',   // add any other relevant paths
-                ];
-
-                // Check if current path starts with any of the keepOpenPaths
-                const onKeepOpenPath = keepOpenPaths.some(path => currentPath.startsWith(path));
-
-                // Only close dropdown if clicked outside AND NOT on the specified paths
-                if (!isClickInsideMenu && !isClickOnToggle && !isClickOnSubmenuItem && isDropdownOpen && !onKeepOpenPath) {
-                    dropdownMenu.classList.remove('open');
-                    dropdownMenu.classList.add('hidden');
-                    arrowIcon.classList.remove('rotated');
-                    isDropdownOpen = false;
-                }
-            });
-        });
-
-
-
-
-        // Restock Notification Fetch
-        document.addEventListener("DOMContentLoaded", function () {
-            fetch('/inventory/api/restock-notifications/')
-                .then(response => response.json())
-                .then(data => {
-                    const badge = document.getElementById('notif-badge');
-                    if (!badge) return;
-                    const count = Array.isArray(data) ? data.length : 0;
-                    badge.textContent = count;
-                    badge.style.display = count > 0 ? 'inline-flex' : 'none';
-                })
-                .catch(error => console.error('Error fetching notifications:', error));
-        });
-    </script>
-    <!-- BOOTSTRAP JS (No integrity or crossorigin) -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-{% if messages %}
-<script id="django-messages-json" type="application/json">
-  [
-    {% for message in messages %}
-      {
-        "message": "{{ message|escapejs }}",
-        "tags": "{{ message.tags }}"
-      }{% if not forloop.last %},{% endif %}
-    {% endfor %}
-  ]
-</script>
-<script src="{% static 'js/messages.js' %}"></script>
-{% endif %}
-
-    <script>
-        // Sidebar toggle function
-        function toggleSidebar() {
+        
+            // =========================
+            // SIDEBAR TOGGLE
+            // =========================
+            const sidebarToggleBtn = document.querySelector('.btn-toggle');
             const sidebar = document.getElementById('sidebar');
-            sidebar.classList.toggle('collapsed');
             const mainContent = document.querySelector('.main-content');
-            mainContent.classList.toggle('expanded');
-        }
-
-        // Dropdown toggle function
-        function toggleDropdown() {
-            const dropdown = document.getElementById('orderDropdown');
-            const arrow = document.querySelector('.dropdown-toggle');
-            
-            // Toggle the dropdown visibility
-            if (dropdown.classList.contains('hidden')) {
-                dropdown.classList.remove('hidden');
-                dropdown.classList.add('open');
-                arrow.innerHTML = 'Order ▲';
-            } else {
-                dropdown.classList.add('hidden');
-                dropdown.classList.remove('open');
-                arrow.innerHTML = 'Order ▼';
+        
+            if (sidebarToggleBtn && sidebar && mainContent) {
+                sidebarToggleBtn.addEventListener('click', function () {
+                    sidebar.classList.toggle('collapsed');
+                    mainContent.classList.toggle('expanded');
+                });
             }
-        }
-
-        // Close dropdown when clicking outside
-        document.addEventListener('click', function(event) {
-            const dropdown = document.getElementById('orderDropdown');
-            const toggleButton = document.querySelector('.dropdown-toggle');
-            
-            if (!toggleButton.contains(event.target) && !dropdown.contains(event.target)) {
-                dropdown.classList.add('hidden');
-                dropdown.classList.remove('open');
-                toggleButton.innerHTML = 'Order ▼';
+        
+            // =========================
+            // SEARCH INPUT
+            // =========================
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.addEventListener('input', function () {
+                    const searchTerm = this.value.toLowerCase();
+                    const rows = document.querySelectorAll('.manual-order-table tbody tr[data-order-id]');
+                    rows.forEach(row => {
+                        const cells = Array.from(row.children);
+                        const rowText = cells.slice(0, -1).map(cell => cell.textContent.toLowerCase()).join(' ');
+                        row.style.display = rowText.includes(searchTerm) ? '' : 'none';
+                    });
+                });
+            }
+        
+            // =========================
+            // SELECT-ALL CHECKBOX
+            // =========================
+            const selectAllCheckbox = document.getElementById('select-all');
+            const orderCheckboxes = document.querySelectorAll('.manual-order-table tbody .order-checkbox');
+        
+            if (selectAllCheckbox) {
+                selectAllCheckbox.addEventListener('change', function () {
+                    orderCheckboxes.forEach(cb => cb.checked = this.checked);
+                });
+            }
+        
+            if (orderCheckboxes.length > 0 && selectAllCheckbox) {
+                orderCheckboxes.forEach(cb => {
+                    cb.addEventListener('change', function () {
+                        const checkedBoxes = document.querySelectorAll('.manual-order-table tbody .order-checkbox:checked');
+                        selectAllCheckbox.checked = checkedBoxes.length === orderCheckboxes.length;
+                        selectAllCheckbox.indeterminate = checkedBoxes.length > 0 && checkedBoxes.length < orderCheckboxes.length;
+                    });
+                });
+            }
+        
+            // =========================
+            // BULK DELETE
+            // =========================
+            window.deleteSelected = function () {
+                if (orderCheckboxes.length === 0) return;
+                const checkedBoxes = document.querySelectorAll('.manual-order-table tbody .order-checkbox:checked');
+                if (checkedBoxes.length === 0) {
+                    alert('Please select at least one order to delete.');
+                    return;
+                }
+                if (confirm(`Are you sure you want to delete ${checkedBoxes.length} order(s)?`)) {
+                    const orderIds = Array.from(checkedBoxes).map(cb => cb.value);
+                    console.log('Deleting orders:', orderIds);
+                    // TODO: implement actual delete request
+                }
+            }
+        
+            // =========================
+            // RESTOCK NOTIFICATIONS
+            // =========================
+            const notifBadge = document.getElementById('notif-badge');
+            if (notifBadge) {
+                fetch('/inventory/api/restock-notifications/')
+                    .then(res => res.json())
+                    .then(data => {
+                        const count = Array.isArray(data) ? data.length : 0;
+                        notifBadge.textContent = count;
+                        notifBadge.style.display = count > 0 ? 'inline-flex' : 'none';
+                    })
+                    .catch(err => console.error('Error fetching notifications:', err));
             }
         });
-
-        // Keep dropdown open if it was active
-        document.addEventListener('DOMContentLoaded', function() {
-            const dropdown = document.getElementById('orderDropdown');
-            if (dropdown.classList.contains('open')) {
-                const arrow = document.querySelector('.dropdown-toggle');
-                arrow.innerHTML = 'Order ▲';
-            }
-        });
-    </script>
+        </script>
+        
+        
     {% block scripts %}{% endblock %}
 </body>
 </html>

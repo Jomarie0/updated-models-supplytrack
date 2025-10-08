@@ -113,217 +113,66 @@
 </div>
 
 <script>
-    let itemIndex = 1;
-    
-    function openCreateModal() {
-        const modal = document.getElementById('createOrderModal');
-        modal.style.display = 'flex';
-        modal.classList.remove('hidden');
-    
-        const form = document.getElementById('manualOrderForm');
-        form.reset();
-    
-        itemIndex = 1;
-        const container = document.getElementById('orderItemsContainer');
-        container.innerHTML = `
-            <div class="order-item-row" data-item-index="0">
-                <div class="form-group">
-                    <label>Product</label>
-                    <select name="item_variant_0" class="item-variant" data-index="0" required autocomplete="off">
-                        <option value="">Select Product</option>
-                        {% for variant in product_variants %}
-                            <option value="{{ variant.id }}" 
-                                    data-price="{{ variant.price|default:variant.product.price }}"
-                                    data-stock="{{ variant.product.stock_quantity }}">
-                                {{ variant.product.name }} 
-                                {% if variant.sku %}({{ variant.sku }}){% endif %}
-                                - ₱{{ variant.price|default:variant.product.price }} 
-                                (Stock: {{ variant.product.stock_quantity }})
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
-    
-                <div class="form-group">
-                    <label>Quantity</label>
-                    <input type="number" name="item_quantity_0" class="item-quantity" 
-                           data-index="0" min="1" value="1" required autocomplete="off">
-                </div>
-    
-                <div class="form-group">
-                    <label>Price</label>
-                    <input type="number" name="item_price_0" class="item-price" 
-                           data-index="0" step="0.01" min="0" required autocomplete="off" readonly>
-                </div>
-    
-                <div class="form-group">
-                    <label>&nbsp;</label>
-                    <button type="button" class="btn-remove-item" onclick="removeItem(0)" style="display: none;">
-                        Remove
-                    </button>
-                </div>
-            </div>
-        `;
-    
-        attachItemListeners(0);
-        updateTotal();
-    }
-    
-    function closeCreateModal() {
-        const modal = document.getElementById('createOrderModal');
-        modal.style.display = 'none';
-        modal.classList.add('hidden');
-    
-        // Clear errors
-        const errorContainer = document.getElementById('formErrors');
-        if (errorContainer) errorContainer.innerHTML = '';
-    }
-    
-    function attachItemListeners(index) {
-        const variantSelect = document.querySelector(`[name="item_variant_${index}"]`);
-        const quantityInput = document.querySelector(`[name="item_quantity_${index}"]`);
-        const priceInput = document.querySelector(`[name="item_price_${index}"]`);
-    
-        if (variantSelect) {
-            variantSelect.addEventListener('change', function() {
-                const selectedOption = this.options[this.selectedIndex];
-                const price = selectedOption.getAttribute('data-price');
-                if (price && priceInput) {
-                    priceInput.value = price;
-                    updateTotal();
-                }
-            });
-        }
-    
-        if (quantityInput) {
-            quantityInput.addEventListener('input', updateTotal);
+    // Open the Update Product Modal
+    function openUpdateModal() {
+        const modal = document.getElementById('updateProductModal');
+        if (modal) {
+            modal.style.display = 'block';
+            modal.classList.remove('hidden');
         }
     }
-    
-    function addItem() {
-        const container = document.getElementById('orderItemsContainer');
-        const currentIndex = itemIndex;
-    
-        const newRow = document.createElement('div');
-        newRow.className = 'order-item-row';
-        newRow.setAttribute('data-item-index', currentIndex);
-    
-        newRow.innerHTML = `
-            <div class="form-group">
-                <select name="item_variant_${currentIndex}" class="item-variant" data-index="${currentIndex}" required autocomplete="off">
-                    <option value="">Select Product</option>
-                    {% for variant in product_variants %}
-                        <option value="{{ variant.id }}" 
-                                data-price="{{ variant.price|default:variant.product.price }}"
-                                data-stock="{{ variant.product.stock_quantity }}">
-                            {{ variant.product.name }} 
-                            {% if variant.sku %}({{ variant.sku }}){% endif %}
-                            - ₱{{ variant.price|default:variant.product.price }} 
-                            (Stock: {{ variant.product.stock_quantity }})
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
-    
-            <div class="form-group">
-                <input type="number" name="item_quantity_${currentIndex}" class="item-quantity" 
-                       data-index="${currentIndex}" min="1" value="1" required autocomplete="off">
-            </div>
-    
-            <div class="form-group">
-                <input type="number" name="item_price_${currentIndex}" class="item-price" 
-                       data-index="${currentIndex}" step="0.01" min="0" required autocomplete="off" readonly>
-            </div>
-    
-            <div class="form-group">
-                <button type="button" class="btn-remove-item" onclick="removeItem(${currentIndex})">
-                    Remove
-                </button>
-            </div>
-        `;
-    
-        container.appendChild(newRow);
-        attachItemListeners(currentIndex);
-        itemIndex++;
-        updateTotal();
-    }
-    
-    function removeItem(index) {
-        const row = document.querySelector(`[data-item-index="${index}"]`);
-        if (row) {
-            row.remove();
-            updateTotal();
+
+    // Close the Update Product Modal
+    function closeUpdateModal() {
+        const modal = document.getElementById('updateProductModal');
+        const form = document.getElementById('update-product-form');
+
+        if (modal) {
+            modal.style.display = 'none';
+            modal.classList.add('hidden');
         }
+
+        if (form) form.reset(); // Reset all input fields
     }
-    
-    function updateTotal() {
-        let total = 0;
-        const rows = document.querySelectorAll('.order-item-row');
-    
-        rows.forEach(row => {
-            const index = row.getAttribute('data-item-index');
-            const priceInput = row.querySelector(`[name="item_price_${index}"]`);
-            const quantityInput = row.querySelector(`[name="item_quantity_${index}"]`);
-    
-            if (priceInput && quantityInput) {
-                const price = parseFloat(priceInput.value) || 0;
-                const quantity = parseInt(quantityInput.value) || 0;
-                total += price * quantity;
-            }
-        });
-    
-        document.getElementById('orderTotal').textContent = '₱' + total.toFixed(2);
+
+    // Optional: populate modal with product data
+    // Call this function with product data before opening the modal
+    function populateUpdateForm(data) {
+        const form = document.getElementById('update-product-form');
+        if (!form) return;
+
+        // Basic product info
+        document.getElementById('update-product-id').value = data.id || '';
+        document.getElementById('update-name').value = data.name || '';
+        document.getElementById('update-category').value = data.category_id || '';
+        document.getElementById('update-supplier').value = data.supplier_profile_id || '';
+        document.getElementById('update-unit').value = data.unit || '';
+        document.getElementById('update-price').value = data.price || '';
+        document.getElementById('update-cost-price').value = data.cost_price || '';
+        document.getElementById('update-stock-quantity').value = data.stock_quantity || '';
+        document.getElementById('update-reorder-level').value = data.reorder_level || '';
+        document.getElementById('update-description').value = data.description || '';
+
+        // Variant info
+        document.getElementById('update-variant-id').value = data.variant_id || '';
+        document.getElementById('update-variant-size').value = data.variant_size || '';
+        document.getElementById('update-variant-color').value = data.variant_color || '';
+        document.getElementById('update-variant-sku').value = data.variant_sku || '';
+        document.getElementById('update-variant-price').value = data.variant_price || '';
     }
-    
-    // AJAX form submission
+
+    // Optional: AJAX form submission (if you want async save)
     document.addEventListener('DOMContentLoaded', function() {
-        const form = document.getElementById('manualOrderForm');
-    
-        // Add error container inside modal body if not exist
-        if (!document.getElementById('formErrors')) {
-            const container = form.querySelector('.modal-body');
-            const errorDiv = document.createElement('div');
-            errorDiv.id = 'formErrors';
-            errorDiv.style.color = 'red';
-            errorDiv.style.marginBottom = '10px';
-            container.prepend(errorDiv);
-        }
-    
+        const form = document.getElementById('update-product-form');
+        if (!form) return; // Exit if the form doesn't exist
+
         form.addEventListener('submit', async function(e) {
             e.preventDefault();
-    
-            const errorContainer = document.getElementById('formErrors');
-            errorContainer.innerHTML = '';
-    
-            // Collect form data
+
             const formData = new FormData(form);
-    
-            // Collect all items
-            const items = [];
-            const rows = document.querySelectorAll('.order-item-row');
-    
-            rows.forEach(row => {
-                const index = row.getAttribute('data-item-index');
-                const variantSelect = row.querySelector(`[name="item_variant_${index}"]`);
-                const quantityInput = row.querySelector(`[name="item_quantity_${index}"]`);
-                const priceInput = row.querySelector(`[name="item_price_${index}"]`);
-    
-                if (variantSelect && variantSelect.value) {
-                    items.push({
-                        product_variant_id: parseInt(variantSelect.value),
-                        quantity: parseInt(quantityInput.value),
-                        price_at_order: parseFloat(priceInput.value)
-                    });
-                }
-            });
-    
-            if (items.length === 0) {
-                errorContainer.textContent = 'Please add at least one item to the order.';
-                return;
-            }
-    
-            formData.set('items_json', JSON.stringify(items));
-    
+            const errorContainer = document.getElementById('updateFormErrors');
+            if (errorContainer) errorContainer.innerHTML = '';
+
             try {
                 const response = await fetch(form.action, {
                     method: 'POST',
@@ -333,31 +182,31 @@
                         'X-CSRFToken': formData.get('csrfmiddlewaretoken')
                     }
                 });
-    
+
                 const result = await response.json();
-    
+
                 if (result.success) {
-                    alert(result.message || 'Manual order created successfully!');
-                    closeCreateModal();
-                    window.location.reload(); // Optional: refresh table
+                    alert(result.message || 'Product updated successfully!');
+                    closeUpdateModal();
+                    window.location.reload(); // Optional: reload to update table
                 } else {
-                    // Display errors inside modal
-                    if (result.errors) {
+                    if (result.errors && errorContainer) {
                         result.errors.forEach(err => {
                             const p = document.createElement('p');
                             p.textContent = err;
                             errorContainer.appendChild(p);
                         });
-                    } else {
-                        errorContainer.textContent = result.error || 'Failed to create order.';
+                    } else if (errorContainer) {
+                        errorContainer.textContent = result.error || 'Failed to update product.';
                     }
                 }
-    
+
             } catch (err) {
                 console.error(err);
-                errorContainer.textContent = 'Unexpected error occurred. Check console for details.';
+                if (errorContainer) errorContainer.textContent = 'Unexpected error occurred.';
             }
         });
     });
 </script>
+
     

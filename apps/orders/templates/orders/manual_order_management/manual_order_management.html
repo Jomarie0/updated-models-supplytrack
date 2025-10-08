@@ -623,7 +623,7 @@
             <a href="{% url 'orders:customer_orders_management' %}" class="btn-manual btn-back-to-customer">
                 ← Back to Customer Orders
             </a>
-            <button class="btn-manual btn-primary-manual" onclick="openCreateModal()">
+            <button id="openManualOrderBtn" class="btn-manual btn-primary-manual">
                 ➕ Create Manual Order
             </button>
             <button class="btn-manual btn-danger-manual" onclick="deleteSelected()">
@@ -636,111 +636,129 @@
             <input type="text" class="search-input" id="searchInput" placeholder="Search orders..." />
         </div>
     </div>
-
+    <!-- Modals -->
+{% include 'orders/manual_order_management/partials/_form.html' %}
+{% include 'orders/manual_order_management/partials/_details.html' %}
+{% include 'orders/manual_order_management/partials/_delete.html' %}
     <!-- Order List -->
     {% include 'orders/manual_order_management/partials/_list.html' %}
 </div>
 
-<!-- Modals -->
-{% include 'orders/manual_order_management/partials/_form.html' %}
-{% include 'orders/manual_order_management/partials/_details.html' %}
-{% include 'orders/manual_order_management/partials/_delete.html' %}
+
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Search functionality
-    const searchInput = document.getElementById('searchInput');
-    searchInput.addEventListener('input', function() {
-        const searchTerm = this.value.toLowerCase();
-        const rows = document.querySelectorAll('.manual-order-table tbody tr[data-order-id]');
-        
-        rows.forEach(row => {
-            const cells = Array.from(row.children);
-            const rowText = cells.slice(0, -1).map(cell => cell.textContent.toLowerCase()).join(' ');
-            
-            if (rowText.includes(searchTerm)) {
-                row.style.display = '';
-            } else {
-                row.style.display = 'none';
-            }
-        });
-    });
-
-    // Select all functionality
-    const selectAllCheckbox = document.getElementById('select-all');
-    if (selectAllCheckbox) {
-        selectAllCheckbox.addEventListener('change', function() {
-            const checkboxes = document.querySelectorAll('.manual-order-table tbody .order-checkbox');
-            checkboxes.forEach(checkbox => {
-                checkbox.checked = this.checked;
+    document.addEventListener('DOMContentLoaded', function() {
+        // Search functionality
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) {
+            searchInput.addEventListener('input', function() {
+                const searchTerm = this.value.toLowerCase();
+                const rows = document.querySelectorAll('.manual-order-table tbody tr[data-order-id]');
+                
+                rows.forEach(row => {
+                    const cells = Array.from(row.children);
+                    const rowText = cells.slice(0, -1).map(cell => cell.textContent.toLowerCase()).join(' ');
+                    
+                    if (rowText.includes(searchTerm)) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
             });
-        });
-    }
-
-    // Individual checkbox functionality
-    const orderCheckboxes = document.querySelectorAll('.manual-order-table tbody .order-checkbox');
-    orderCheckboxes.forEach(checkbox => {
-        checkbox.addEventListener('change', function() {
-            const checkedBoxes = document.querySelectorAll('.manual-order-table tbody .order-checkbox:checked');
-            const selectAllCheckbox = document.getElementById('select-all');
-            if (selectAllCheckbox) {
-                selectAllCheckbox.checked = checkedBoxes.length === orderCheckboxes.length;
-                selectAllCheckbox.indeterminate = checkedBoxes.length > 0 && checkedBoxes.length < orderCheckboxes.length;
-            }
-        });
-    });
-});
-
-// Modal functions
-function openCreateModal() {
-    document.getElementById('createOrderModal').classList.remove('hidden');
-}
-
-function closeCreateModal() {
-    document.getElementById('createOrderModal').classList.add('hidden');
-}
-
-function openDetailsModal(orderId) {
-    document.getElementById('orderDetailsModal').classList.remove('hidden');
-    loadOrderDetails(orderId);
-}
-
-function closeDetailsModal() {
-    document.getElementById('orderDetailsModal').classList.add('hidden');
-}
-
-function openDeleteModal(orderId) {
-    document.getElementById('deleteOrderModal').classList.remove('hidden');
-    document.getElementById('deleteOrderId').value = orderId;
-}
-
-function closeDeleteModal() {
-    document.getElementById('deleteOrderModal').classList.add('hidden');
-}
-
-// Order management functions
-function deleteSelected() {
-    const checkedBoxes = document.querySelectorAll('.manual-order-table tbody .order-checkbox:checked');
-    if (checkedBoxes.length === 0) {
-        alert('Please select at least one order to delete.');
-        return;
-    }
+        }
     
-    if (confirm(`Are you sure you want to delete ${checkedBoxes.length} order(s)?`)) {
-        const orderIds = Array.from(checkedBoxes).map(cb => cb.value);
-        // Implement bulk delete functionality
-        console.log('Deleting orders:', orderIds);
-    }
-}
-
-// Close modals when clicking outside
-window.onclick = function(event) {
-    const modals = document.querySelectorAll('.modal');
-    modals.forEach(modal => {
-        if (event.target === modal) {
-            modal.classList.add('hidden');
+        // Select all functionality
+        const selectAllCheckbox = document.getElementById('select-all');
+        if (selectAllCheckbox) {
+            selectAllCheckbox.addEventListener('change', function() {
+                const checkboxes = document.querySelectorAll('.manual-order-table tbody .order-checkbox');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = this.checked;
+                });
+            });
+        }
+    
+        // Individual checkbox functionality
+        const orderCheckboxes = document.querySelectorAll('.manual-order-table tbody .order-checkbox');
+        if (orderCheckboxes.length) {
+            orderCheckboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const checkedBoxes = document.querySelectorAll('.manual-order-table tbody .order-checkbox:checked');
+                    const selectAllCheckbox = document.getElementById('select-all');
+                    if (selectAllCheckbox) {
+                        selectAllCheckbox.checked = checkedBoxes.length === orderCheckboxes.length;
+                        selectAllCheckbox.indeterminate = checkedBoxes.length > 0 && checkedBoxes.length < orderCheckboxes.length;
+                    }
+                });
+            });
         }
     });
-};
-</script>
+    
+    // Modal functions
+    function openCreateModal() {
+        const modal = document.getElementById('createOrderModal');
+        if (modal) modal.classList.remove('hidden');
+    }
+    
+    function closeCreateModal() {
+        const modal = document.getElementById('createOrderModal');
+        if (modal) modal.classList.add('hidden');
+    }
+    
+    function openDetailsModal(orderId) {
+        const modal = document.getElementById('orderDetailsModal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            if (typeof loadOrderDetails === 'function') {
+                loadOrderDetails(orderId);
+            }
+        }
+    }
+    
+    function closeDetailsModal() {
+        const modal = document.getElementById('orderDetailsModal');
+        if (modal) modal.classList.add('hidden');
+    }
+    
+    function openDeleteModal(orderId) {
+        const modal = document.getElementById('deleteOrderModal');
+        const input = document.getElementById('deleteOrderId');
+        if (modal && input) {
+            modal.classList.remove('hidden');
+            input.value = orderId;
+        }
+    }
+    
+    {% comment %} function closeDeleteModal() {
+        const modal = document.getElementById('deleteOrderModal');
+        if (modal) modal.classList.add('hidden');
+    }
+    
+    // Order management functions
+    function deleteSelected() {
+        const checkedBoxes = document.querySelectorAll('.manual-order-table tbody .order-checkbox:checked');
+        if (checkedBoxes.length === 0) {
+            alert('Please select at least one order to delete.');
+            return;
+        }
+        
+        if (confirm(`Are you sure you want to delete ${checkedBoxes.length} order(s)?`)) {
+            const orderIds = Array.from(checkedBoxes).map(cb => cb.value);
+            console.log('Deleting orders:', orderIds);
+            // Implement bulk delete functionality here
+        }
+    } {% endcomment %}
+    
+    // Close modals when clicking outside
+    window.onclick = function(event) {
+        const modals = document.querySelectorAll('.modal');
+        modals.forEach(modal => {
+            if (event.target === modal) {
+                modal.classList.add('hidden');
+            }
+        });
+    };
+    </script>
+    
 {% endblock %}

@@ -1,5 +1,4 @@
 {% load static %}
-<!-- apps/inventory/templates/inventory/partials/delete_product_modal.html -->
 <div id="deleteProductModal" class="modal" style="display: none;">
     <div class="modal-content">
         <div class="modal-header">
@@ -13,17 +12,11 @@
                 <p id="delete-message">Are you sure you want to delete the selected products?</p>
                 <p class="warning-text">This action will move the products to the archive. They can be restored later if needed.</p>
                 
-                <div class="selected-products" id="selected-products-list">
-                    <!-- Selected products will be listed here -->
-                </div>
+                <div class="selected-products" id="selected-products-list"></div>
                 
                 <div class="modal-actions">
-                    <button type="button" class="btn-danger-inv" onclick="confirmSoftDelete()">
-                        🗑️ Move to Archive
-                    </button>
-                    <button type="button" class="btn-cancel" onclick="closeDeleteModal()">
-                        Cancel
-                    </button>
+                    <button type="button" class="btn-danger-inv" onclick="confirmSoftDelete()">🗑️ Move to Archive</button>
+                    <button type="button" class="btn-cancel" onclick="closeDeleteModal()">Cancel</button>
                 </div>
             </div>
         </div>
@@ -35,12 +28,11 @@ let selectedProductIds = [];
 
 function openDeleteModal() {
     const selectedCheckboxes = document.querySelectorAll('.product-checkbox:checked');
-    
     if (selectedCheckboxes.length === 0) {
         alert('Please select products to delete.');
         return;
     }
-    
+
     selectedProductIds = Array.from(selectedCheckboxes).map(cb => cb.getAttribute('data-id'));
     
     const modal = document.getElementById('deleteProductModal');
@@ -51,23 +43,16 @@ function openDeleteModal() {
         modal.style.display = 'block';
         modal.classList.remove('hidden');
         
-        if (message) {
-            message.textContent = `Are you sure you want to delete ${selectedProductIds.length} product(s)?`;
-        }
-        
+        if (message) message.textContent = `Are you sure you want to delete ${selectedProductIds.length} product(s)?`;
         if (productsList) {
             productsList.innerHTML = '';
-            selectedCheckboxes.forEach(checkbox => {
-                const productRow = checkbox.closest('tr');
-                const productName = productRow.querySelector('.product-name').textContent;
-                const productId = productRow.querySelector('.product-id').textContent;
-                
+            selectedCheckboxes.forEach(cb => {
+                const productRow = cb.closest('tr');
+                const productName = productRow?.querySelector('.product-name')?.textContent || 'N/A';
+                const productId = productRow?.querySelector('.product-id')?.textContent || 'N/A';
                 const productItem = document.createElement('div');
                 productItem.className = 'selected-product-item';
-                productItem.innerHTML = `
-                    <span class="product-name">${productName}</span>
-                    <span class="product-id">${productId}</span>
-                `;
+                productItem.innerHTML = `<span class="product-name">${productName}</span><span class="product-id">${productId}</span>`;
                 productsList.appendChild(productItem);
             });
         }
@@ -81,100 +66,28 @@ function closeDeleteModal() {
         modal.classList.add('hidden');
     }
     selectedProductIds = [];
+    const productsList = document.getElementById('selected-products-list');
+    if (productsList) productsList.innerHTML = '';
 }
 
 function confirmSoftDelete() {
-    if (selectedProductIds.length === 0) {
-        alert('No products selected for deletion.');
-        return;
-    }
-    
+    if (!selectedProductIds.length) return alert('No products selected for deletion.');
+
     fetch('/inventory/delete-products/', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value
         },
         body: JSON.stringify({ ids: selectedProductIds })
     })
-    .then(response => response.json())
+    .then(res => res.json())
     .then(data => {
         if (data.status === 'success') {
             closeDeleteModal();
             location.reload();
-        } else {
-            alert('Error deleting products: ' + data.status);
-        }
+        } else alert('Error deleting products: ' + data.status);
     })
-    .catch(error => {
-        console.error('Error:', error);
-        alert('Error deleting products. Please try again.');
-    });
+    .catch(err => alert('Error deleting products. Please try again.'));
 }
 </script>
-
-<style>
-.delete-confirmation {
-    text-align: center;
-    padding: 20px;
-}
-
-.warning-icon {
-    font-size: 48px;
-    margin-bottom: 16px;
-}
-
-.delete-confirmation h3 {
-    margin: 0 0 16px 0;
-    color: #dc2626;
-    font-size: 24px;
-}
-
-.delete-confirmation p {
-    margin: 0 0 16px 0;
-    color: #374151;
-    font-size: 16px;
-}
-
-.warning-text {
-    color: #f59e0b;
-    font-size: 14px;
-    font-style: italic;
-}
-
-.selected-products {
-    margin: 20px 0;
-    max-height: 200px;
-    overflow-y: auto;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 16px;
-    background: #f8fafc;
-}
-
-.selected-product-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 0;
-    border-bottom: 1px solid #e5e7eb;
-}
-
-.selected-product-item:last-child {
-    border-bottom: none;
-}
-
-.selected-product-item .product-name {
-    font-weight: 600;
-    color: #1f2937;
-}
-
-.selected-product-item .product-id {
-    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-    background: #f1f5f9;
-    color: #475569;
-    padding: 4px 8px;
-    border-radius: 4px;
-    font-size: 12px;
-}
-</style>

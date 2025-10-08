@@ -41,10 +41,16 @@
                 <td>{{ order.order_date|date:"M d, Y" }}</td>
                 <td><strong>₱{{ order.get_total_cost|floatformat:2 }}</strong></td>
                 <td>
-                    <button class="btn-manual btn-primary-manual" 
+                    {% comment %} <button class="btn-manual btn-primary-manual" 
                             style="padding: 6px 12px; font-size: 12px;"
                             onclick="openDetailsModal({{ order.id }})">
                         View
+                    </button> {% endcomment %}
+                    <button class="btn-open-details" 
+                        data-order-id="{{ order.id }}"
+                        style="padding: 6px 12px; font-size: 12px;
+                        ">
+                        View Details
                     </button>
                 </td>
             </tr>
@@ -61,14 +67,33 @@
 </div>
 
 <script>
-// Select-all functionality
-document.addEventListener('DOMContentLoaded', function() {
-    const selectAll = document.getElementById('select-all');
-    if (selectAll) {
-        selectAll.addEventListener('change', function() {
-            const checked = this.checked;
+    document.addEventListener('click', function(e) {
+        // View details buttons
+        if (e.target.matches('.btn-open-details')) {
+            const orderId = e.target.dataset.orderId;
+            if (typeof openDetailsModal === 'function') {
+                openDetailsModal(orderId);
+            } else {
+                console.warn('openDetailsModal function not defined yet');
+            }
+        }
+    
+        // Select all checkbox
+        if (e.target.matches('#select-all')) {
+            const checked = e.target.checked;
             document.querySelectorAll('.order-checkbox').forEach(cb => cb.checked = checked);
-        });
-    }
-});
-</script>
+        }
+    
+        // Individual checkboxes update select-all
+        if (e.target.matches('.order-checkbox')) {
+            const allCheckboxes = document.querySelectorAll('.order-checkbox');
+            const checkedBoxes = document.querySelectorAll('.order-checkbox:checked');
+            const selectAll = document.getElementById('select-all');
+            if (selectAll) {
+                selectAll.checked = checkedBoxes.length === allCheckboxes.length;
+                selectAll.indeterminate = checkedBoxes.length > 0 && checkedBoxes.length < allCheckboxes.length;
+            }
+        }
+    });
+    </script>
+    

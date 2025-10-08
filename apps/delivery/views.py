@@ -250,8 +250,8 @@ def update_delivery_status_view(request, delivery_id):
         # Example: if delivery is delivered, mark order as completed.
         if new_status == Delivery.DELIVERED:
             order = delivery.order
-            if order.status != 'completed': # Assuming 'completed' is a status in your Order model
-                order.status = 'completed'
+            if order.status != 'Completed': # Assuming 'completed' is a status in your Order model
+                order.status = 'Completed'
                 order.save()
         # You could also have logic for other states, e.g., if delivery failed, update order status to 'failed_delivery'
 

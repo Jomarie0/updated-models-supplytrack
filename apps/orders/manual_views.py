@@ -11,6 +11,7 @@ from django.utils import timezone
 from datetime import timedelta
 import json
 from apps.inventory.models import Product, StockMovement # Import StockMovement
+from django.views.decorators.http import require_POST
 
 from .models import ManualOrder, ManualOrderItem
 from .forms import ManualOrderForm, ManualOrderItemFormSet
@@ -260,25 +261,45 @@ def update_manual_order(request, order_id):
     return JsonResponse({'success': False, 'error': 'Invalid request'}, status=400)
 
 
-@login_required
-@csrf_exempt
+# apps/orders/manual_views.py
+
+# apps/orders/manual_views.py
+
+
+@require_POST
 def delete_manual_orders(request):
     """
-    Soft delete manual orders
+    Deletes selected manual orders and restores stock.
+    Expects JSON payload: { "ids": [1, 2, 3] }
     """
-    if request.method == 'POST':
-        try:
-            data = json.loads(request.body)
-            order_ids = data.get('ids', [])
-            
-            if order_ids:
-                for order in ManualOrder.objects.filter(id__in=order_ids):
-                    order.delete()  # Soft delete
-                return JsonResponse({'success': True, 'deleted_count': len(order_ids)})
-            
-            return JsonResponse({'success': False, 'error': 'No IDs provided'}, status=400)
-            
-        except Exception as e:
-            return JsonResponse({'success': False, 'error': str(e)}, status=500)
-    
-    return JsonResponse({'success': False, 'error': 'Invalid method'}, status=405)
+    try:
+        data = json.loads(request.body)
+        order_ids = data.get('ids', [])
+        if not order_ids:
+            return JsonResponse({"success": False, "error": "No order IDs provided."}, status=400)
+
+        # Ensure atomic operation
+        with transaction.atomic():
+            orders = Order.objects.filter(id__in=order_ids)
+            if not orders.exists():
+                return JsonResponse({"success": False, "error": "Orders not found."}, status=404)
+
+            deleted_count = orders.count()
+
+            # Restore stock for each order
+            for order in orders:
+                for item in order.items.all():  # Assuming a related name 'items' for order items
+                    inventory_item = Inventory.objects.filter(product=item.product).first()
+                    if inventory_item:
+                        inventory_item.quantity += item.quantity
+                        inventory_item.save()
+
+            # Delete orders
+            orders.delete()
+
+        return JsonResponse({"success": True, "deleted_count": deleted_count})
+
+    except json.JSONDecodeError:
+        return JsonResponse({"success": False, "error": "Invalid JSON."}, status=400)
+    except Exception as e:
+        return JsonResponse({"success": False, "error": str(e)}, status=500)
